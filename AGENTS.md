@@ -1,0 +1,8 @@
+# Agent rules
+
+## Dependency remediation (Zazzles)
+
+Zazzles skills are in `.agents/skills`, `.claude/skills`.
+Load `zazzles-dependency-remediation` for vulnerable dependencies. It names the companion skills when needed.
+Start with `.zazzles/SETUP.md`. Settings are in `.zazzles/config.json`, and local run files in `.zazzles/runs/` stay out of Git.
+Get the committer's answer at the skill's checkpoints before changing a dependency, pushing, or opening a pull request.
