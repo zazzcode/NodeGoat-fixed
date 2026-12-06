@@ -20,14 +20,14 @@ function MemosDAO(db) {
             timestamp: new Date()
         };
 
-        memosCol.insert(memos, (err, result) => !err ? callback(null, result) : callback(err, null));
+        memosCol.insertOne(memos).then((result) => callback(null, result), (err) => callback(err, null));
     };
 
     this.getAllMemos = (callback) => {
 
         memosCol.find({}).sort({
             timestamp: -1
-        }).toArray((err, memos) => {
+        }).toArray().then((memos) => [null, memos], (err) => [err, null]).then(([err, memos]) => {
             if (err) return callback(err, null);
             if (!memos) return callback("ERROR: No memos found", null);
             callback(null, memos);

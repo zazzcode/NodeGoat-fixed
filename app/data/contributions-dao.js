@@ -25,12 +25,12 @@ function ContributionsDAO(db) {
             roth: roth
         };
 
-        contributionsDB.update({
+        contributionsDB.replaceOne({
             userId
             },
             contributions, {
                 upsert: true
-            },
+            }).then(() => null, (err) => err).then(
             err => {
                 if (!err) {
                     console.log("Updated contributions");
@@ -56,8 +56,8 @@ function ContributionsDAO(db) {
     this.getByUserId = (userId, callback) => {
         contributionsDB.findOne({
                 userId: userId
-            },
-            (err, contributions) => {
+            }).then((contributions) => [null, contributions], (err) => [err, null]).then(
+            ([err, contributions]) => {
                 if (err) return callback(err, null);
 
                 // Set defualt contributions if not set

@@ -75,11 +75,11 @@ function ProfileDAO(db) {
         }
         */
 
-        users.update({
+        users.updateOne({
                 _id: parseInt(userId)
             }, {
                 $set: user
-            },
+            }).then(() => null, (err) => err).then(
             err => {
                 if (!err) {
                     console.log("Updated user profile");
@@ -94,8 +94,8 @@ function ProfileDAO(db) {
     this.getByUserId = (userId, callback) => {
         users.findOne({
                 _id: parseInt(userId)
-            },
-            (err, user) => {
+            }).then((user) => [null, user], (err) => [err, null]).then(
+            ([err, user]) => {
                 if (err) return callback(err, null);
                 /*
                 // Fix for A6 - Sensitive Data Exposure
