@@ -1,28 +1,26 @@
 "use strict";
 
-// readiness: the app's installed MongoDB driver connects to the disposable database and `ping` returns ok.
+// readiness: the app's installed MongoDB driver (2.x callback API or >= 4 promise API, chosen by its installed
+// major version) connects to the disposable database and `ping` returns ok.
 // Retries connect (connectTimeoutMS 2000) + ping until ok === 1, bounded at 30 s in total.
 
-const { appModule, note, pass, runMain, sleep } = require("./lib");
+const { mongoDriver, note, pass, runMain, sleep } = require("./lib");
 
 const BOUND_MS = 30000;
-const { MongoClient } = appModule("mongodb");
+const driver = mongoDriver();
 
-function attempt(uri) {
-    return new Promise((resolve, reject) => {
-        MongoClient.connect(uri, { connectTimeoutMS: 2000, socketTimeoutMS: 2000 }, (error, db) => {
-            if (error) return reject(error);
-            db.command({ ping: 1 }, (pingError, result) => {
-                db.close();
-                if (pingError) return reject(pingError);
-                return resolve(result);
-            });
-        });
-    });
+async function attempt(uri) {
+    const conn = await driver.connect(uri, { connectTimeoutMS: 2000, socketTimeoutMS: 2000 });
+    try {
+        return await driver.command(conn.db, { ping: 1 });
+    } finally {
+        await conn.close();
+    }
 }
 
 async function main() {
     const uri = process.env.MONGODB_URI;
+    note(`mongodb driver ${driver.version} (${driver.major >= 4 ? "promise" : "callback"} API)`);
     const deadline = Date.now() + BOUND_MS;
     let tries = 0;
     let lastError = null;

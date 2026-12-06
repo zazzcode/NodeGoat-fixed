@@ -89,7 +89,20 @@ function isGone(pid) {
     }
 }
 
-function groupMembers(pgid) {
+// Lists live members of a process group. Reads /proc on Linux (slim images have no `ps`), else uses `ps`.
+function processTable() {
+    if (fs.existsSync("/proc/self/stat")) {
+        return fs.readdirSync("/proc").filter((name) => /^\d+$/.test(name)).map((name) => {
+            try {
+                const stat = fs.readFileSync(`/proc/${name}/stat`, "utf8");
+                const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+                const args = fs.readFileSync(`/proc/${name}/cmdline`, "utf8").split("\0").join(" ").trim();
+                return { pid: Number(name), ppid: Number(fields[1]), pgid: Number(fields[2]), args };
+            } catch (error) {
+                return null;
+            }
+        }).filter(Boolean);
+    }
     const out = childProcess.execFileSync("ps", ["-e", "-o", "pid=,ppid=,pgid=,args="], { encoding: "utf8" });
     return out.split("\n").map((line) => line.trim()).filter(Boolean).map((line) => {
         const parts = line.split(/\s+/);
@@ -99,7 +112,57 @@ function groupMembers(pgid) {
             pgid: Number(parts[2]),
             args: parts.slice(3).join(" "),
         };
-    }).filter((proc) => proc.pgid === pgid && !isGone(proc.pid));
+    });
+}
+
+function groupMembers(pgid) {
+    return processTable().filter((proc) => proc.pgid === pgid && !isGone(proc.pid));
+}
+
+// MongoDB access through the app's installed driver, at either API generation. The installed major version
+// selects the API: 2.x/3.x callbacks (`MongoClient.connect(uri, opts, cb)` yields a Db) or >= 4 promises
+// (`new MongoClient(uri, opts).connect()`, `client.db()`).
+function mongoDriver() {
+    const version = appModule("mongodb/package.json").version;
+    const major = Number(version.split(".")[0]);
+    const { MongoClient } = appModule("mongodb");
+    const promiseApi = major >= 4;
+
+    function connect(uri, timeouts) {
+        if (promiseApi) {
+            const client = new MongoClient(uri, {
+                connectTimeoutMS: timeouts.connectTimeoutMS,
+                serverSelectionTimeoutMS: timeouts.connectTimeoutMS,
+                socketTimeoutMS: timeouts.socketTimeoutMS,
+            });
+            return client.connect().then(() => ({ db: client.db(), close: () => client.close() }), (error) => {
+                client.close().catch(() => undefined);
+                throw error;
+            });
+        }
+        return new Promise((resolve, reject) => {
+            MongoClient.connect(uri, timeouts, (error, db) => {
+                if (error) reject(error);
+                else resolve({ db, close: () => db.close() });
+            });
+        });
+    }
+
+    function toArray(cursor) {
+        if (promiseApi) return cursor.toArray();
+        return new Promise((resolve, reject) => {
+            cursor.toArray((error, docs) => (error ? reject(error) : resolve(docs)));
+        });
+    }
+
+    function command(db, spec) {
+        if (promiseApi) return db.command(spec);
+        return new Promise((resolve, reject) => {
+            db.command(spec, (error, result) => (error ? reject(error) : resolve(result)));
+        });
+    }
+
+    return { version, major, connect, toArray, command };
 }
 
 function killGroup(pgid, signal) {
@@ -200,6 +263,7 @@ module.exports = {
     HttpClient,
     isGone,
     killGroup,
+    mongoDriver,
     note,
     pass,
     portState,

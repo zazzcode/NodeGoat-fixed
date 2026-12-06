@@ -13,7 +13,7 @@ Every wait has a bound.
 
 | Check | Reaches | Asserts |
 | --- | --- | --- |
-| `readiness` | MongoDB driver (`mongodb` 2.2.36) connect | Retries `MongoClient.connect` (`connectTimeoutMS` 2000) and `ping` until `ok === 1`. Fails after 30 s and prints the last error. |
+| `readiness` | MongoDB driver connect (`mongodb` 2.2.36 on the original lock; driver 4 or later also supported, see below) | Retries connect (`connectTimeoutMS` 2000) and `ping` until `ok === 1`. Fails after 30 s and prints the last error. |
 | `seed` | unchanged `artifacts/db-reset.js` (`NODE_ENV=test`) | Exits 0 within 60 s. |
 | `fixture` | driver reads of the seeded data | `MONGODB_URI` equals the disposable URI given to `run.sh`, and `config/config.js` resolves to it. Users sorted by `_id` are exactly `admin`, `user1`, `user2`. Counter `userId` `seq` is 3. There are exactly 3 allocations, for `userId` 1, 2 and 3. |
 | `app-http` | `npm start` (`NODE_ENV=test`): Express, body-parser, express-session, consolidate + Swig rendering, marked, needle | Unauthenticated `/dashboard` returns 302 to `/login`. `/login` returns 200 with `id="loginform"`. `user1` (read from `test/e2e/fixtures/users/user.json`) signs in with 302 to `/dashboard`. The dashboard returns 200 with `Total Retirement Savings` and `Update Contributions`. A memo `Memo **wt1-<nonce>**` persists, and `/memos` renders `<strong>wt1-<nonce></strong>` (marked, `sanitize: true`). `/research?url=http://127.0.0.1:<stub>/&symbol=wt1-<nonce>` returns 200 with the page heading and the body of an in-script loopback stub (needle; no egress). `/logout` returns 302 to `/`. `/dashboard` after logout returns 302 to `/login`. |
@@ -23,6 +23,7 @@ Every wait has a bound.
 Server checks (`app-http`, `procfile-forever`) also assert the following:
 
 - The port refuses connections before start, which detects a stale listener. The probe uses Node `net`, because the image has no nc or ss.
+- Process-group membership is read from `/proc` on Linux, because slim images such as `node:24-bookworm-slim` have no `ps`. `ps` is the fallback elsewhere.
 - The launched process is alive before each assertion.
 - The process group is gone and the port is closed after stop.
 
@@ -31,6 +32,15 @@ Both server checks start under `setsid`, so the npm 6 wrapper cannot leave `node
 ### Setting a plain SIGTERM observation
 
 Set `WT1_OBSERVE_SIGTERM=1` to add an observation after `procfile-forever` passes. The observation never changes the exit code. It relaunches forever, sends a plain `SIGTERM` to the forever PID and records the outcome. On the original lock the outcome was `forever gone=true, server.js gone=false, port open`. forever-monitor does not forward SIGTERM, so the `server.js` child is orphaned and keeps listening. A host that stops the Procfile process with SIGTERM alone leaves the server running.
+
+### MongoDB driver versions
+
+`readiness` and `fixture` use the app's installed `mongodb` package. The major version in `node_modules/mongodb/package.json` selects the API, with no try/catch probing:
+
+- Before 4 (the original lock has 2.2.36): the callback API. `MongoClient.connect(uri, opts, cb)` yields a Db, and `toArray` and `command` take callbacks.
+- 4 or later: the promise API. The checks use `new MongoClient(uri, opts).connect()` and `client.db()`, and `toArray()` and `db.command({ ping: 1 })` return promises. `serverSelectionTimeoutMS` is set to the same 2 s as `connectTimeoutMS`, so each attempt stays bounded.
+
+The assertions and bounds are the same for every driver. `seed` runs `artifacts/db-reset.js` as installed, so it uses whatever API the app code uses.
 
 ## Running the checks
 
@@ -47,6 +57,21 @@ To run the checks with Docker, start a fresh private Mongo 4.0 on an `--internal
 test/fast/docker.sh        # one pass
 test/fast/docker.sh 2      # two passes against the same fresh database
 WT1_SCRATCH_HOST=/some/dir test/fast/docker.sh   # keep logs in a chosen host directory
+```
+
+`docker.sh` accepts these overrides. It prints the images it used, and their image IDs.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `WT1_NODE_IMAGE` | `node@sha256:c0bff0d2…` (Node 14.21.3) | image that runs the checks. Install `node_modules` with the same image. |
+| `WT1_MONGO_IMAGE` | `mongo@sha256:4ca81c89…` (Mongo 4.0) | private database image |
+| `WT1_PULL` | `never` | `docker run --pull` policy (`missing` lets Docker fetch an override image) |
+| `WT1_PREFIX` | `wt1-` | prefix for container and network names, so parallel items do not clash |
+
+Example for a driver 7 / Node 24 candidate (after `npm ci` in `node:24-bookworm-slim`):
+
+```sh
+WT1_NODE_IMAGE=node:24-bookworm-slim WT1_MONGO_IMAGE=mongo:8.0 WT1_PULL=missing WT1_PREFIX=wm3- test/fast/docker.sh 1
 ```
 
 To run the checks without Docker, use a Linux host with `setsid` and `ps`, a `node_modules` installed for that platform, and a disposable database:

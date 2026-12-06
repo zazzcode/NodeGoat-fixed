@@ -76,3 +76,7 @@ test database; or if a check would pass only by weakening an assertion in this s
 | Checkpoint | Decision | Decided by | Time |
 | --- | --- | --- | --- |
 | C3 | Greenlit after adopting every blocking and should-fix correction from `items/WT1/spec-review-01.md` in the reviewer's own wording (B1, B2, S1–S10); notes N1–N5 accepted. No second round: no blocker remains outside reviewer-authored text; the PR review re-checks. | Lead (delegated) | 2026-12-06T00:17Z |
+
+## Change log
+
+- C4 2026-12-06 (Lead delegated): dual-driver support and image overrides for WM3; no assertion changed.
