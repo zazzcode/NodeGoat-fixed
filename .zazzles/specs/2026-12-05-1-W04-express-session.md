@@ -47,3 +47,16 @@ Base lock SHA-256 must be `b9ed49893a9d3bcf6fe567cd38fe8168850591e0018f19d3bb0d1
 | Checkpoint | Decision | Decided by | Time |
 | --- | --- | --- | --- |
 | C3 | Greenlit after review round 01; corrections adopted as recorded above | Lead (delegated) | 2026-12-06T01:01Z |
+
+
+## Evidence (implementer, 2026-12-06)
+
+| Check | Result |
+| --- | --- |
+| Lock command | `npm update express-session --before=2025-07-18T00:00:00Z --package-lock-only --ignore-scripts --no-audit --cache ./npm-cache`, exit 0, SHA-256 `80f730ad...cba9e` = expected; manifest unchanged |
+| Changed files vs 414cfd6 | spec, package-lock.json only |
+| `npm ci` (Node 14.21.3) | exit 0, 967 packages; express-session 1.18.2, on-headers 1.1.0, parseurl 1.3.3, root cookie 0.3.1, nested express-session cookie 0.7.2 |
+| WT1 fast checks (`docker.sh 1`) | all six checks exit 0, total 25.0 s; app-http: sign-in, dashboard, memo, logout ends access |
+| Enriched audit | records 138->137, paths 189->188 (prod 52->51), occurrences 361->360, alias-grouped 219->218; cleared on-headers 1.0.1 (GHSA-76c9-3jph-rj3q, npm-advisory:1106812); no new IDs |
+| Native audit | all 158->156 (low 8->6), prod 54->52; express-session and on-headers entries cleared; none added |
+| Residual | node_modules/cookie 0.3.1 (npm-advisory:1103907) held by exact pins in express 4.16.4 and csurf 1.9.0 |
