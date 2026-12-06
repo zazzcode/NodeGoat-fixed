@@ -26,6 +26,24 @@ function webCommand() {
     return matches[0][1];
 }
 
+// The launched process must be this image's node running exactly `node server.js`. Under user-mode emulation
+// (amd64 image on arm64) /proc/<pid>/cmdline is [qemu-*, <node binary>, argv0, ...args]; natively it is
+// [argv0, ...args] and the binary is /proc/<pid>/exe.
+function assertNodeServer(pid) {
+    let tokens = fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0");
+    if (tokens[tokens.length - 1] === "") tokens.pop();
+    let exe;
+    if (/(^|\/)qemu-[^/]+$/.test(tokens[0])) {
+        tokens = tokens.slice(1);
+        exe = tokens.shift();
+    } else {
+        exe = fs.readlinkSync(`/proc/${pid}/exe`);
+    }
+    assert.strictEqual(fs.realpathSync(exe), fs.realpathSync(process.execPath),
+        `launched executable ${exe} is not this node`);
+    assert.deepStrictEqual(tokens, ["node", "server.js"], `launched argv ${JSON.stringify(tokens)}`);
+}
+
 // Returns true when live (non-zombie) members of the launched process group had to be killed.
 async function cleanup(child) {
     const live = groupMembers(child.pid);
@@ -65,7 +83,7 @@ async function main() {
         assert.deepStrictEqual(members.map((proc) => proc.pid), [child.pid],
             `process group must be exactly the launched PID ${child.pid}: ` +
             members.map((proc) => `${proc.pid} ${proc.args}`).join("; "));
-        assert.match(members[0].args, /(^|[\s/])node server\.js$/, `launched process args: ${members[0].args}`);
+        assertNodeServer(child.pid);
         pass(`process group is the single process ${child.pid} (${members[0].args}); no supervisor or wrapper`);
 
         assertAlive(child, "procfile");
