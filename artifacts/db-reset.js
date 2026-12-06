@@ -38,12 +38,10 @@ const USERS_TO_INSERT = [
 
 const tryDropCollection = (db, name) => {
     return new Promise((resolve, reject) => {
-        db.dropCollection(name, (err, data) => {
-            if (!err) {
-                console.log(`Dropped collection: ${name}`);
-            }
+        db.dropCollection(name).then(() => {
+            console.log(`Dropped collection: ${name}`);
             resolve(undefined);
-        });
+        }, () => resolve(undefined));
     });
 };
 
@@ -60,12 +58,11 @@ const parseResponse = (err, res, comm) => {
 
 
 // Starting here
-MongoClient.connect(db, (err, db) =>  {
-    if (err) {
-        console.log("ERROR: connect");
-        console.log(JSON.stringify(err));
-        process.exit(1);
-    }
+MongoClient.connect(db).then((client) => client.db(), (err) => {
+    console.log("ERROR: connect");
+    console.log(JSON.stringify(err));
+    process.exit(1);
+}).then((db) =>  {
     console.log("Connected to the database");
 
     const collectionNames = [
@@ -87,18 +84,17 @@ MongoClient.connect(db, (err, db) =>  {
         const countersCol = db.collection("counters");
 
         // reset unique id counter
-        countersCol.insert({
+        countersCol.insertOne({
             _id: "userId",
             seq: 3
-        }, (err, data) => {
-            parseResponse(err, data, "countersCol.insert");
-        });
+        }).then((data) => parseResponse(null, data, "countersCol.insert"),
+            (err) => parseResponse(err, null, "countersCol.insert"));
 
         // insert admin and test users
         console.log("Users to insert:");
         USERS_TO_INSERT.forEach((user) => console.log(JSON.stringify(user)));
 
-        usersCol.insertMany(USERS_TO_INSERT, (err, data) => {
+        usersCol.insertMany(USERS_TO_INSERT).then((data) => [null, data], (err) => [err, null]).then(([err, data]) => {
             const finalAllocations = [];
 
             // We can't continue if error here
@@ -109,7 +105,7 @@ MongoClient.connect(db, (err, db) =>  {
             }
             parseResponse(err, data, "users.insertMany");
 
-            data.ops.forEach((user) => {
+            USERS_TO_INSERT.forEach((user) => {
                 const stocks = Math.floor((Math.random() * 40) + 1);
                 const funds = Math.floor((Math.random() * 40) + 1);
 
@@ -124,7 +120,8 @@ MongoClient.connect(db, (err, db) =>  {
             console.log("Allocations to insert:");
             finalAllocations.forEach(allocation => console.log(JSON.stringify(allocation)));
 
-            allocationsCol.insertMany(finalAllocations, (err, data) => {
+            allocationsCol.insertMany(finalAllocations)
+                .then((data) => [null, data], (err) => [err, null]).then(([err, data]) => {
                 parseResponse(err, data, "allocations.insertMany");
                 console.log("Database reset performed successfully");
                 process.exit(0);

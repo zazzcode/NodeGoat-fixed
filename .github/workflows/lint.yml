@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: ["14.x"]
+        node-version: ["24"]
 
     steps:
       - name: Checkout https://github.com/${{ github.repository }}@${{ github.ref }}

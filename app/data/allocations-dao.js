@@ -26,11 +26,11 @@ const AllocationsDAO = function(db){
             bonds: bonds
         };
 
-        allocationsCol.update({
+        allocationsCol.replaceOne({
             userId: parsedUserId
         }, allocations, {
             upsert: true
-        }, err => {
+        }).then(() => null, (err) => err).then(err => {
 
             if (!err) {
 
@@ -83,7 +83,8 @@ const AllocationsDAO = function(db){
             };
         };
 
-        allocationsCol.find(searchCriteria()).toArray((err, allocations) => {
+        allocationsCol.find(searchCriteria()).toArray()
+            .then((allocations) => [null, allocations], (err) => [err, null]).then(([err, allocations]) => {
             if (err) return callback(err, null);
             if (!allocations.length) return callback("ERROR: No allocations found for the user", null);
 

@@ -27,12 +27,11 @@ const httpsOptions = {
 };
 */
 
-MongoClient.connect(db, (err, db) => {
-    if (err) {
-        console.log("Error: DB: connect");
-        console.log(err);
-        process.exit(1);
-    }
+MongoClient.connect(db).then((client) => client.db(), (err) => {
+    console.log("Error: DB: connect");
+    console.log(err);
+    process.exit(1);
+}).then((db) => {
     console.log(`Connected to the database`);
 
     /*

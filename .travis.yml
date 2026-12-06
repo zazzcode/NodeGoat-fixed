@@ -1,13 +1,11 @@
 os: linux
-dist: xenial
+dist: jammy
 language: node_js
 services:
   - docker
   - xvfb
 node_js:
-  - v8
-  - v10
-  - v12
+  - "24"
 
 ## Missing dependency for Cypress https://github.com/cypress-io/cypress/issues/4069
 addons:
@@ -27,7 +25,7 @@ before_script:
   ## we use the '&' ampersand which tells
   ## travis to run this process in the background
   ## else it would block execution and hang travis
-  - docker run -d -p 27017:27017 mongo:4.0
+  - docker run -d -p 27017:27017 mongo:8.0
   - docker ps -a
   - NODE_ENV=test npm start -- --silent &
 

@@ -27,7 +27,7 @@ The database comes pre-populated with these user accounts created as part of the
 
 ### OPTION 1 - Run NodeGoat on your machine
 
-1) Install [Node.js](http://nodejs.org/) - NodeGoat requires Node v8 or above
+1) Install [Node.js](http://nodejs.org/) - NodeGoat requires Node.js 24 LTS (MongoDB 8.0 recommended)
 
 2) Clone the github repository:
    ```
@@ -56,7 +56,7 @@ The database comes pre-populated with these user accounts created as part of the
      3) [Add a database user](https://docs.atlas.mongodb.com/tutorial/create-mongodb-user-for-cluster/) to the cluster
      4) Set the `MONGODB_URI` environment variable to the connection string of your cluster, which can be viewed in the cluster's
         [connect dialog](https://docs.atlas.mongodb.com/tutorial/connect-to-your-cluster/#connect-to-your-atlas-cluster). Select "Connect your application",
-        set the driver to "Node.js" and the version to "2.2.12 or later". This will give a connection string in the form:
+        set the driver to "Node.js" and the version to "6.9 or later". This will give a connection string in the form:
         ```
         mongodb://<username>:<password>@<cluster>/<dbname>?ssl=true&replicaSet=<rsname>&authSource=admin&retryWrites=true&w=majority
         ```
@@ -129,7 +129,7 @@ This will allow you to fix vulnerabilities in your own forked version, then depl
 
    In the Create New App dialog, set the `MONGODB_URI` config var to the connection string of your MongoDB Atlas cluster.
    This can be viewed in the cluster's [connect dialog](https://docs.atlas.mongodb.com/tutorial/connect-to-your-cluster/#connect-to-your-atlas-cluster).
-   Select "Connect your application", set the driver to "Node.js" and the version to "2.2.12 or later".
+   Select "Connect your application", set the driver to "Node.js" and the version to "6.9 or later".
    This will give a connection string in the form:
    ```
    mongodb://<username>:<password>@<cluster>/<dbname>?ssl=true&replicaSet=<rsname>&authSource=admin&retryWrites=true&w=majority
