@@ -60,7 +60,7 @@ run_check seed node test/fast/seed.js
 run_check fixture node test/fast/fixture.js
 run_check app-http node test/fast/app-http.js
 run_check proxy-addr node test/fast/proxy-addr.js
-run_check procfile-forever node test/fast/procfile-forever.js
+run_check procfile node test/fast/procfile.js
 
 total="$(( $(now_ms) - total_start ))"
 printf 'time total %d.%03ds\n' "$(( total / 1000 ))" "$(( total % 1000 ))" >> "$scratch/logs/times.txt"
