@@ -59,6 +59,7 @@ run_check readiness node test/fast/readiness.js
 run_check seed node test/fast/seed.js
 run_check fixture node test/fast/fixture.js
 run_check app-http node test/fast/app-http.js
+run_check render node test/fast/render.js
 run_check proxy-addr node test/fast/proxy-addr.js
 run_check procfile-forever node test/fast/procfile-forever.js
 
