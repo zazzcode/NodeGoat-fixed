@@ -62,7 +62,7 @@
 
                                 <tr>
                                     <td>Employee Pre-Tax</td>
-                                    <td>{{ preTax |default(0)}} %</td>
+                                    <td>{{ preTax |default(0, true)}} %</td>
                                     <td>
                                         <input type="text" name="preTax" value="0"></input>
                                         <span>%</span>
@@ -70,7 +70,7 @@
                                 </tr>
                                 <tr>
                                     <td>Roth Contribution</td>
-                                    <td>{{ roth |default(0)}} %</td>
+                                    <td>{{ roth |default(0, true)}} %</td>
                                     <td>
                                         <input type="text" name="roth" value="0"></input>
                                         <span>%</span>
@@ -78,7 +78,7 @@
                                 </tr>
                                 <tr>
                                     <td>Employee After Tax</td>
-                                    <td>{{ afterTax |default(0)}} %</td>
+                                    <td>{{ afterTax |default(0, true)}} %</td>
                                     <td>
                                         <input type="text" name="afterTax" value="0"></input>
                                         <span>%</span>

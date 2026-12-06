@@ -16,18 +16,19 @@ Every wait has a bound.
 | `readiness` | MongoDB driver connect (`mongodb` 2.2.36 on the original lock; driver 4 or later also supported, see below) | Retries connect (`connectTimeoutMS` 2000) and `ping` until `ok === 1`. Fails after 30 s and prints the last error. |
 | `seed` | unchanged `artifacts/db-reset.js` (`NODE_ENV=test`) | Exits 0 within 60 s. |
 | `fixture` | driver reads of the seeded data | `MONGODB_URI` equals the disposable URI given to `run.sh`, and `config/config.js` resolves to it. Users sorted by `_id` are exactly `admin`, `user1`, `user2`. Counter `userId` `seq` is 3. There are exactly 3 allocations, for `userId` 1, 2 and 3. |
-| `app-http` | `npm start` (`NODE_ENV=test`): Express, body-parser, express-session, consolidate + Swig rendering, marked, needle | Unauthenticated `/dashboard` returns 302 to `/login`. `/login` returns 200 with `id="loginform"`. `user1` (read from `test/e2e/fixtures/users/user.json`) signs in with 302 to `/dashboard`. The dashboard returns 200 with `Total Retirement Savings` and `Update Contributions`. A memo `Memo **wt1-<nonce>**` persists, and `/memos` renders `<strong>wt1-<nonce></strong>` (marked, `sanitize: true`). `/research?url=http://127.0.0.1:<stub>/&symbol=wt1-<nonce>` returns 200 with the page heading and the body of an in-script loopback stub (needle; no egress). `/logout` returns 302 to `/`. `/dashboard` after logout returns 302 to `/login`. |
+| `app-http` | `npm start` (`NODE_ENV=test`): Express, body-parser, express-session, nunjucks rendering, marked, needle | Unauthenticated `/dashboard` returns 302 to `/login`. `/login` returns 200 with `id="loginform"`. `user1` (read from `test/e2e/fixtures/users/user.json`) signs in with 302 to `/dashboard`. The dashboard returns 200 with `Total Retirement Savings` and `Update Contributions`. A memo `Memo **wt1-<nonce>**` persists, and `/memos` renders `<strong>wt1-<nonce></strong>` (marked, `sanitize: true`). `/research?url=http://127.0.0.1:<stub>/&symbol=wt1-<nonce>` returns 200 with the page heading and the body of an in-script loopback stub (needle; no egress). `/logout` returns 302 to `/`. `/dashboard` after logout returns 302 to `/login`. |
+| `render` | `node server.js` with `NODE_ENV=development` on `PORT=4102` (`WT1_RENDER_PORT`), then once with `NODE_ENV=production`: the app's `.html` view engine (nunjucks `Environment`, autoescape off) over every server-rendered page | Development pass (the only environment whose `environmentalScripts` is non-empty). Signed out: `/login` and `/signup` return 200; `/signup` has no `alert-danger`; `POST /signup` with an empty first name (validation fails, nothing persisted) renders `alert-danger` and `Invalid first name.`; `/tutorial` and `/tutorial/{a1,a2,a3,a4,a5,a6,a7,a8,a9,a10,redos,ssrf}` return 200, each with its `<h1>` title text; `/tutorial/a8` contains the literal `{{ csrftoken } }`. Signed in as `user1` (`user.json`): `/dashboard`, `/profile`, `/contributions`, `/allocations/2`, `/memos` and `/research` (no query) return 200, each with `<li class="active"><i class="fa"></i> <Title></li>`, `id="dashboard-menu-link"` present, `id="benefits-menu-link"` absent and the dropdown `<a href="/profile"><i class="fa fa-user"></i> Profile</a>` present; `/contributions` shows `2 %` in its three percentage cells. `POST /profile` with first name `<script>x</script>` and `bankRouting=abc` (fails the format check, nothing saved) returns 200 with `value="<script>x</script>"` and `href="<script>x</script>"` raw, never `&lt;script&gt;`. `admin` (`admin.json`) signs in with 302 to `/benefits`; `/benefits` returns 200 with `id="benefits-menu-link"`, without `id="dashboard-menu-link"` and without the dropdown Profile item. Every 200 page above contains the raw `<script>document.write("<script src='http://"` from `config/env/development.js` and not `&lt;script&gt;document.write`. Production pass (Express `view cache` and the nunjucks cache on): `/login` (with `id="loginform"`) and `/tutorial/a1` (with its heading) return 200 twice each. Expected strings were derived on the original Swig tree. No assertion reads the HTML comment at `app/views/layout.html:95`. |
 | `proxy-addr` | Express `req.ip` / `req.ips` through `proxy-addr` | `require.resolve("proxy-addr")` from the installed Express resolves to the root `node_modules/proxy-addr`; both versions are printed. No file in `server.js` or `app/` sets `"trust proxy"`, so the app reaches proxy-addr only through Express's trust compilation at startup, with the default setting. Standalone Express app built from `node_modules/express`, bound to 127.0.0.1, with `X-Forwarded-For: 203.0.113.5, 198.51.100.7`: default trust gives `127.0.0.1` and `[]`; `loopback` gives `198.51.100.7` and `["198.51.100.7"]`; `loopback, 198.51.100.7` gives `203.0.113.5` and `["203.0.113.5","198.51.100.7"]`; `loopback` without the header gives `127.0.0.1` and `[]`. The app exports no Express instance, so the check cannot probe the app itself. |
 | `procfile-forever` | `Procfile` `web:` command: `forever -m 5 server.js` (forever 2.0.0, forever-monitor 2.0.0) | Started under `setsid` with `FOREVER_ROOT=<scratch>/forever`, `NODE_ENV=test`, `PORT=4101`. `/login` returns 200 with `id="loginform"` within 30 s. The forever PID and the `server.js` child PID are recorded from `ps`. `user1` sign-in returns 302 to `/dashboard`. `FOREVER_ROOT=<same> forever stop server.js` exits 0. Within 15 s both PIDs are gone and the port refuses connections. `~/.forever` is not created. If the process-group kill is needed for cleanup, the check fails. |
 
-Server checks (`app-http`, `procfile-forever`) also assert the following:
+Server checks (`app-http`, `render`, `procfile-forever`) also assert the following:
 
 - The port refuses connections before start, which detects a stale listener. The probe uses Node `net`, because the image has no nc or ss.
 - Process-group membership is read from `/proc` on Linux, because slim images such as `node:24-bookworm-slim` have no `ps`. `ps` is the fallback elsewhere.
 - The launched process is alive before each assertion.
 - The process group is gone and the port is closed after stop.
 
-Both server checks start under `setsid`, so the npm 6 wrapper cannot leave `node server.js` behind.
+All server checks start under `setsid`, so the npm 6 wrapper cannot leave `node server.js` behind.
 
 ### Setting a plain SIGTERM observation
 
@@ -93,7 +94,7 @@ Each run writes its logs to a new `wt1-fast.XXXXXX` directory under `$WT1_SCRATC
 - `times.txt`
 - forever's `FOREVER_ROOT`
 
-The checks use ports 4100 (`WT1_APP_PORT`) and 4101 (`WT1_FOREVER_PORT`) on 127.0.0.1, plus ephemeral loopback ports for the needle stub and the proxy-addr app.
+The checks use ports 4100 (`WT1_APP_PORT`), 4101 (`WT1_FOREVER_PORT`) and 4102 (`WT1_RENDER_PORT`) on 127.0.0.1, plus ephemeral loopback ports for the needle stub and the proxy-addr app.
 
 ## Measured times on the original lockfile
 
@@ -111,6 +112,23 @@ The times below come from `docker.sh 2` on the original `package-lock.json` (SHA
 
 The whole `docker.sh 2` invocation took 23 s, including network and container setup. `WT1_OBSERVE_SIGTERM=1` adds about 6 s. The separate `npm ci` took 3 min 34 s, most of it the Cypress binary.
 
+### Times with `render` on the R01 lockfile
+
+`render` was added by run 2026-12-05-1 item R01 (Swig replaced by nunjucks 3.2.4). The times below come from `docker.sh 2` on the R01 `package-lock.json` (SHA-256 `4578391d…93b1`), started at 2026-12-06T01:41Z with the same images and host as above. The test code differed from this file's commit only in this section and in the line wrapping of two `render.js` messages.
+
+| Check | Run 1 | Run 2 |
+| --- | --- | --- |
+| readiness | 2.19 s | 0.82 s |
+| seed | 1.57 s | 1.25 s |
+| fixture | 0.87 s | 1.06 s |
+| app-http | 3.35 s | 3.45 s |
+| render | 4.98 s | 4.72 s |
+| proxy-addr | 1.06 s | 0.87 s |
+| procfile-forever | 4.31 s | 4.89 s |
+| total (`run.sh`) | 18.4 s | 17.1 s |
+
+The whole `docker.sh 2` invocation took 36 s.
+
 ### Failure times
 
 A failing check stops at its own bound or sooner:
@@ -118,13 +136,14 @@ A failing check stops at its own bound or sooner:
 - `readiness` takes 30 s when Mongo is unavailable.
 - `seed` stops when `db-reset.js` exits.
 - `procfile-forever` waits up to 15 s for the stop.
+- `render` waits up to 30 s for each server start and 10 s for each stop.
 - A launched server process that dies fails its check at once.
 
 ## Remaining gaps
 
 - **forever `-m 5` restart.** These checks do not assert crash-restart behavior (restart up to 5 times).
 - **Plain SIGTERM.** These checks record a plain SIGTERM only as an observation. They do not assert it.
-- **Cypress journeys.** These checks do not replace the Cypress journeys (`test/e2e`, `npm run test:ci`) for profile, contributions, benefits, allocations, signup and the tutorial pages. Changes to client-side assets also still need the existing browser suite.
+- **Cypress journeys.** These checks do not replace the Cypress journeys (`test/e2e`, `npm run test:ci`) for profile, contributions, benefits, allocations, signup and the tutorial pages. Server-side rendering of these pages is now covered by `render`; their client-side behaviour, and changes to client-side assets, still need the existing browser suite.
 - **needle.** The check covers only a plain loopback HTTP GET with a 200 response. It does not cover HTTPS, redirects or error paths.
 - **marked.** The check covers one emphasis case. It does not cover the sanitizer's treatment of HTML or links.
 - **Other dependencies.** No check here reaches csurf, helmet or dont-sniff-mimetype, because the app has them commented out. serve-favicon, node-esapi (`/profile`) and bcrypt-nodejs (`user-dao.js`) are loaded at startup, so a broken install fails `app-http`, but none of their functions is asserted. bcrypt-nodejs calls are commented out (passwords are plain text), and underscore is loaded only by `config/config.js`.
