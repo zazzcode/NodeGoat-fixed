@@ -18,9 +18,9 @@ Every wait has a bound.
 | `fixture` | driver reads of the seeded data | `MONGODB_URI` equals the disposable URI given to `run.sh`, and `config/config.js` resolves to it. Users sorted by `_id` are exactly `admin`, `user1`, `user2`. Counter `userId` `seq` is 3. There are exactly 3 allocations, for `userId` 1, 2 and 3. |
 | `app-http` | `npm start` (`NODE_ENV=test`): Express, body-parser, express-session, consolidate + Swig rendering, marked, needle | Unauthenticated `/dashboard` returns 302 to `/login`. `/login` returns 200 with `id="loginform"`. `user1` (read from `test/e2e/fixtures/users/user.json`) signs in with 302 to `/dashboard`. The dashboard returns 200 with `Total Retirement Savings` and `Update Contributions`. A memo `Memo **wt1-<nonce>**` persists, and `/memos` renders `<strong>wt1-<nonce></strong>` (marked, `sanitize: true`). `/research?url=http://127.0.0.1:<stub>/&symbol=wt1-<nonce>` returns 200 with the page heading and the body of an in-script loopback stub (needle; no egress). `/logout` returns 302 to `/`. `/dashboard` after logout returns 302 to `/login`. |
 | `proxy-addr` | Express `req.ip` / `req.ips` through `proxy-addr` | `require.resolve("proxy-addr")` from the installed Express resolves to the root `node_modules/proxy-addr`; both versions are printed. No file in `server.js` or `app/` sets `"trust proxy"`, so the app reaches proxy-addr only through Express's trust compilation at startup, with the default setting. Standalone Express app built from `node_modules/express`, bound to 127.0.0.1, with `X-Forwarded-For: 203.0.113.5, 198.51.100.7`: default trust gives `127.0.0.1` and `[]`; `loopback` gives `198.51.100.7` and `["198.51.100.7"]`; `loopback, 198.51.100.7` gives `203.0.113.5` and `["203.0.113.5","198.51.100.7"]`; `loopback` without the header gives `127.0.0.1` and `[]`. The app exports no Express instance, so the check cannot probe the app itself. |
-| `procfile-forever` | `Procfile` `web:` command: `forever -m 5 server.js` (forever 2.0.0, forever-monitor 2.0.0) | Started under `setsid` with `FOREVER_ROOT=<scratch>/forever`, `NODE_ENV=test`, `PORT=4101`. `/login` returns 200 with `id="loginform"` within 30 s. The forever PID and the `server.js` child PID are recorded from `ps`. `user1` sign-in returns 302 to `/dashboard`. `FOREVER_ROOT=<same> forever stop server.js` exits 0. Within 15 s both PIDs are gone and the port refuses connections. `~/.forever` is not created. If the process-group kill is needed for cleanup, the check fails. |
+| `procfile` | `Procfile` `web:` command: `node server.js` (no supervisor) | Reads `Procfile`: exactly one line matches `^web:\s*(.+)$`, and the captured command is exactly `node server.js`. Splits that command on whitespace and starts it under `setsid` with `NODE_ENV=test`, `PORT=4101` and the disposable `MONGODB_URI`; the argv is not hard-coded. `/login` returns 200 with `id="loginform"` within 30 s. The live process group is exactly one process, the launched PID, running `node server.js` (no supervisor or wrapper). `user1` sign-in returns 302 to `/dashboard`. A `SIGTERM` to that PID only stops it within 15 s, and the port refuses connections. If the process-group kill is needed for cleanup, the check fails. |
 
-Server checks (`app-http`, `procfile-forever`) also assert the following:
+Server checks (`app-http`, `procfile`) also assert the following:
 
 - The port refuses connections before start, which detects a stale listener. The probe uses Node `net`, because the image has no nc or ss.
 - Process-group membership is read from `/proc` on Linux, because slim images such as `node:24-bookworm-slim` have no `ps`. `ps` is the fallback elsewhere.
@@ -28,10 +28,6 @@ Server checks (`app-http`, `procfile-forever`) also assert the following:
 - The process group is gone and the port is closed after stop.
 
 Both server checks start under `setsid`, so the npm 6 wrapper cannot leave `node server.js` behind.
-
-### Setting a plain SIGTERM observation
-
-Set `WT1_OBSERVE_SIGTERM=1` to add an observation after `procfile-forever` passes. The observation never changes the exit code. It relaunches forever, sends a plain `SIGTERM` to the forever PID and records the outcome. On the original lock the outcome was `forever gone=true, server.js gone=false, port open`. forever-monitor does not forward SIGTERM, so the `server.js` child is orphaned and keeps listening. A host that stops the Procfile process with SIGTERM alone leaves the server running.
 
 ### MongoDB driver versions
 
@@ -91,9 +87,8 @@ Each run writes its logs to a new `wt1-fast.XXXXXX` directory under `$WT1_SCRATC
 - `<check>.log` and `<check>.exit` for each check
 - the server logs
 - `times.txt`
-- forever's `FOREVER_ROOT`
 
-The checks use ports 4100 (`WT1_APP_PORT`) and 4101 (`WT1_FOREVER_PORT`) on 127.0.0.1, plus ephemeral loopback ports for the needle stub and the proxy-addr app.
+The checks use ports 4100 (`WT1_APP_PORT`) and 4101 (`WT1_PROCFILE_PORT`) on 127.0.0.1, plus ephemeral loopback ports for the needle stub and the proxy-addr app.
 
 ## Measured times on the original lockfile
 
@@ -106,10 +101,12 @@ The times below come from `docker.sh 2` on the original `package-lock.json` (SHA
 | fixture | 0.77 s | 0.76 s |
 | app-http | 3.33 s | 3.36 s |
 | proxy-addr | 0.70 s | 0.71 s |
-| procfile-forever | 4.17 s | 3.62 s |
+| procfile | 2.42 s | 2.42 s |
 | total (`run.sh`) | 12.0 s | 10.4 s |
 
-The whole `docker.sh 2` invocation took 23 s, including network and container setup. `WT1_OBSERVE_SIGTERM=1` adds about 6 s. The separate `npm ci` took 3 min 34 s, most of it the Cypress binary.
+The `procfile` row was measured separately with `docker.sh 2` on 2026-12-06T01:37Z, on the run 2026-12-05-1 item F2 lockfile (SHA-256 `4492bfd5…dac0`, forever removed), with the same images. The other rows and the totals are from the original-lockfile run above, which ran `procfile-forever` instead.
+
+The whole `docker.sh 2` invocation took 23 s, including network and container setup. The separate `npm ci` took 3 min 34 s, most of it the Cypress binary.
 
 ### Failure times
 
@@ -117,13 +114,12 @@ A failing check stops at its own bound or sooner:
 
 - `readiness` takes 30 s when Mongo is unavailable.
 - `seed` stops when `db-reset.js` exits.
-- `procfile-forever` waits up to 15 s for the stop.
+- `procfile` waits up to 15 s for the SIGTERM stop.
 - A launched server process that dies fails its check at once.
 
 ## Remaining gaps
 
-- **forever `-m 5` restart.** These checks do not assert crash-restart behavior (restart up to 5 times).
-- **Plain SIGTERM.** These checks record a plain SIGTERM only as an observation. They do not assert it.
+- **Crash restart.** The Procfile runs node directly; restart on crash is the platform's job (Heroku restarts crashed dynos). Not asserted.
 - **Cypress journeys.** These checks do not replace the Cypress journeys (`test/e2e`, `npm run test:ci`) for profile, contributions, benefits, allocations, signup and the tutorial pages. Changes to client-side assets also still need the existing browser suite.
 - **needle.** The check covers only a plain loopback HTTP GET with a 200 response. It does not cover HTTPS, redirects or error paths.
 - **marked.** The check covers one emphasis case. It does not cover the sanitizer's treatment of HTML or links.
