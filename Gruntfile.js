@@ -1,6 +1,6 @@
 "use strict";
 
-var exec = require("child_process").exec;
+var execFile = require("child_process").execFile;
 
 var APP_JS_FILES = ["app/assets/js/**/*.js", "config/**/*.js", "app/data/**/*.js",
     "app/routes/**/*.js", "server.js"
@@ -156,25 +156,23 @@ module.exports = function(grunt) {
     grunt.option("force", true);
 
     grunt.registerTask("db-reset", "(Re)init the database.", function(arg) {
-        var finalEnv = process.env.NODE_ENV || arg || "development";
-        var done;
+        var env = Object.assign({}, process.env, {
+            NODE_ENV: process.env.NODE_ENV || arg || "development"
+        });
+        var done = this.async();
 
-        done = this.async();
-        var cmd = process.platform === "win32" ? "NODE_ENV=" + finalEnv + " & " : "NODE_ENV=" + finalEnv + " ";
-
-        exec(
-            cmd + "node artifacts/db-reset.js",
-            function(err, stdout, stderr) {
-                if (err) {
-                    grunt.log.error("db-reset:");
-                    grunt.log.error(err);
-                    grunt.log.error(stderr);
-                } else {
-                    grunt.log.ok(stdout);
-                }
-                done();
+        execFile(process.execPath, ["artifacts/db-reset.js"], {
+            env: env,
+            timeout: 30000,
+            maxBuffer: 4096
+        }, function(err) {
+            if (err) {
+                grunt.fail.fatal("Database reset failed");
+                return;
             }
-        );
+            grunt.log.ok("Database reset performed successfully");
+            done();
+        });
     });
 
     // Code Validation, beautification task(s).

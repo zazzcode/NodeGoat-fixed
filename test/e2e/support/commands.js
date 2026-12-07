@@ -1,3 +1,4 @@
+/* global Cypress, cy */
 (function() {
   "use strict";
 
@@ -27,9 +28,9 @@
   });
 
   Cypress.Commands.add("dbReset", () => {
-    cy.exec("npm run db:seed", {
-      timeout: 6000,
-      failOnNonZeroExit: false
+    return cy.exec("npm run db:seed", {
+      timeout: 45000,
+      failOnNonZeroExit: true
     });
   });
 
