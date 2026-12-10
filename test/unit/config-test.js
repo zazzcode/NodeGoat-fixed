@@ -12,7 +12,6 @@ describe("configuration", () => {
         assert.strictEqual(config.port, 4000);
         assert.strictEqual(config.hostName, "localhost");
         assert.strictEqual(typeof config.db, "string");
-        assert.strictEqual(config.zapApiFeedbackSpeed, 5000);
     });
 
     it("keeps the session and crypto settings the application reads", () => {
