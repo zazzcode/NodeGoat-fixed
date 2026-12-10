@@ -21,8 +21,9 @@ units and recorded decisions in `.zazzles/runs/<run-id>/plan.md`, and the suppor
    directory outside `.zazzles/`.
 3. Choose the applicable sections. Keep Tier 1 batches short. Fill Tier 2+ sections with relevant
    safety-test evidence and prerequisites. Use Tier 3 sections when call sites change. For a
-   replacement, capture alternatives, preserved behavior, and the selected design when known.
-   Keep a refactor item tied to its replacement and prerequisites. A test work item has a distinct
+   replacement design or refactor, use the `zazzles-dependency-remediation` skill's
+   `playbooks/no-upgrade-replacement.md`. Keep a refactor item tied to the greenlit design and
+   its prerequisite behavior proof. A test work item has a distinct
    specification type outside this template's scope.
 4. For a parent-led or migration item, start from the group's investigation report and the
    `zazzles-dependency-remediation` skill's `playbooks/parent-upgrade.md`. List every installed
@@ -37,10 +38,18 @@ units and recorded decisions in `.zazzles/runs/<run-id>/plan.md`, and the suppor
    record their dates, sources and verification impact in the change log. Never implement a
    specification as the Lead.
 
+## Phase documents
+
+A phase document is the work order for a mechanical change; write a specification only for a phase
+whose refactor a person sized or that the plan marks as needing one. Fill the specification from the
+phase document's steps, audit rows and dry-run evidence. The phase document is reviewed with the plan;
+a specification generated from it is spot-checked against it.
+
 ## Review mode
 
 Use the specification, plan rows, findings records and named skill files in the Lead's handoff.
-A parent-led or migration specification is always reviewed by a separate reviewer. Read
+A parent-led, migration, replacement design or replacement refactor specification always has
+a separate reviewer. Read
 `review-checklist.md` and report against `templates/spec-review-report.md`. Verify assertions
 against the supplied evidence and cite each gap. Never edit the specification. Write only the
 assigned `.zazzles/runs/<run-id>/items/<item-id>/spec-review-<n>.md` report. The Lead can also use
@@ -48,4 +57,4 @@ the checklist for the review mode allowed by the item's playbook.
 
 The Lead fixes or answers every finding and requests a second round if a blocking finding remains
 from round one. After two rounds, return any unresolved blockers to the committer for a decision.
-Show the report and the Lead's answers at C3. Require an explicit greenlight before implementation.
+Show the report and the Lead's answers at implementation approval. Require an explicit greenlight before implementation.

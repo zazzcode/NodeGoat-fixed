@@ -1,99 +1,88 @@
-# Dependency remediation plan
+# <target> remediation plan
+
+Run `<run-id>`. Write every cell; rules for each section are in `process/03-plan.md`.
+
+## Summary
+
+### Owner or committer input needed
+
+| # | Question | Options | Recommended | Blocks |
+| --- | --- | --- | --- | --- |
+| <n> | <refactor size question> | <options with sizes> | <recommended option> | <phase numbers> |
+
+### Counts
+
+Affected copies: <n>. Cleared by this plan: <n>. Left open: <n>.
+
+| Scope | Critical | High | Moderate | Low | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| prod | <n> | <n> | <n> | <n> | <n> |
+| dev | <n> | <n> | <n> | <n> | <n> |
+
+### Left open
+
+| Group | Copies | Worst severity | Reason code | Route or re-check condition |
+| --- | ---: | --- | --- | --- |
+| <group id> | <n> | <severity> | <reason code> | <route or condition> |
+
+### Target line
+
+| Package | Candidate | Target | Copies cleared | Overrides left | Deprecated left | Refactor size | Support end | Chosen |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| <package> | <candidate> | <version> | <n> | <n> | <n> | <size> | <date> | <yes or no> |
+
+### Phases
+
+| # | Phase | What it does | Audit rows | Clears | Open after | Depends on | Delivery |
+| --- | --- | --- | --- | ---: | ---: | --- | --- |
+| 00 | [<name>](plan/phases/00-<slug>.md) | <one line> | <row numbers> | <n> | <n> | <phase numbers> | <parallel, stacked on nn, or none> |
+
+Review status: <plan review verdict and date>. Audit gaps: the `Audit gap:` rows under decisions.
+
+### Pull requests
+
+Base branch: <base>. Branch names: <rule>. Shared files: <pairs of parallel phases and the files they share>. Merge order: <phases and why>. `Clears` and `Open after` above hold for the serial run branch only.
+
+| Phase | Delivery | Branch | Cut on | Reason | Expectations | Copies open | Files changed |
+| --- | --- | --- | --- | --- | --- | ---: | --- |
+| <nn> | <parallel, stacked on nn, or none> | <branch> | <base or parent branch> | <why> | <alone, stacked or serial folder> | <n> | <files> |
 
 ## Run
 
-| Input | Value |
+| Item | Value |
 | --- | --- |
-| Run ID | `<run-id>` |
-| Input path | `<findings location>` |
-| Input copy | `.zazzles/runs/<run-id>/findings.json` |
-| Schema | `zazzles.audit/v1` |
-| Generated at | `<findings timestamp>` |
-| Target revision | `<current revision and findings revision>` |
-| Audit scope | `<scope>` |
-| First plan | `.zazzles/runs/<run-id>/plan-first.md`, SHA-256 `<digest>` |
+| Bundle | <path and sha256 of digest.md, findings.json, dependencies.jsonl> |
+| Expected results hold for | <registry and advisory data as of the plan time> |
+| Plan time | <date and time with offset> |
+| Audited revision | <commit> |
+| Starting commit and base branch | <commit and the branch it came from> |
+| Audit binary | <path, version line and sha256 of the audit build> |
+| Coverage and run conditions | <skipped sources, partial copies, usage scan, vendored contents, uncovered projects> |
+| Audit command | <command, with the NVD key read from the environment> |
+| Tool and runtime versions | <package manager, node, versions used> |
+| Release-age policy | <effective minimum and source> |
+| Upgrade posture | <living or frozen; config or default> |
+| Installed framework revision | <revision; the SHA-256 of each rule file used when rules are read from elsewhere; a planner that finds a rule file changed since it started finishes on the revision it started with and says so> |
+| Request mode and publication | <just do it or review the plan first; draft grant given or not, quoting the request> |
+| Writes outside the checkout | <caches, images, temporary files, and what teardown leaves> |
+| Dry-run audit | <path of the saved dry-run digest.md, or why the audit could not be run> |
 
-| Project | Lockfile | Input SHA-256 | Current SHA-256 | Freshness |
-| --- | --- | --- | --- | --- |
+## Decisions taken on a default
 
-## Objective
+Decided by the Lead on <date> unless a row names the committer. An audit gap is a row whose Decision starts with `Audit gap:`.
 
-| Objective | Success condition | Publication | Delegation |
-| --- | --- | --- | --- |
+| Decision | Default taken | Reason |
+| --- | --- | --- |
+| <decision> | <default> | <reason> |
 
-Record the committer's objective in their words, the measurable condition closeout will test, the
-C5 and C6 answers given in advance if any, and any delegation grant quoted with its limits.
+## Copy ledger
 
-## Coverage
-
-List audited project and record/member counts, non-audited projects with status and reason,
-and discovery or audit limits. State each count with its unit. Record whether the findings report
-runtime lifecycle, service lifecycle and container image results, or `coverage unknown`, and the
-service and image declarations found in the repository per environment.
-
-## Baseline
-
-| Check | Command and working directory | Reaches | Real service or test double | Result |
-| --- | --- | --- | --- | --- |
-
-Record the install command and policy, runtime and package-manager versions, services with
-declared versions per environment, the unit or group each check exercises, and known gaps. Fill
-the result from the baseline record after `W00` runs.
-
-## Decisions
-
-| Checkpoint | Question | Answer | Decided by | Time |
-| --- | --- | --- | --- | --- |
-
-## Open questions
-
-| Checkpoint | Question | Recommended answer | Effect |
-| --- | --- | --- | --- |
-
-## Units
-
-| ID | Project | Workspace | Change | Size | Tier | Members | Worst severity | Scope | Usage | Readiness | Work items |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-
-For each unit, include its fix mechanism, tier reason, release evidence, affected call sites and
-readiness rationale. Identify members by library, installed version and workspace. Keep unresolved
-units visible and mark each unit based on stale inputs.
-
-## Parent groups
-
-| ID | Controlling package and range | Mechanism | Units and installed paths | Worst severity | Scope | Investigation | Candidate | State |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-
-One row for each change to an application-declared package that would clear paths a plain refresh
-cannot. Use `open` until an investigation report exists, then `candidate`, `needs-migration`,
-`none-available` or `rejected`. Keep paths the group will not clear listed with their owners.
-
-## Replacement items
-
-| ID | Project | Workspace | Members | Worst severity | Scope | Usage and behavior to preserve | Work items |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-
-## Deferred
-
-| Project | Workspace | Members | Committer's reason | Decision |
-| --- | --- | --- | --- | --- |
-
-## Work items
-
-| ID | Kind | Units | Depends on | Specification | Branch | PR | State |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-
-After the table, explain each planned PR boundary, its base and whether it is independent or
-stacked with the reason, its highest cleared severity and the reason it is a batch or stands
-alone. Link priorities carried by test and design prerequisites to the work they unblock. List
-blockers and the independent work that can proceed.
-
-## Agents
-
-| Role | Item or group | Prompt | Result | State |
-| --- | --- | --- | --- | --- |
+| Line | Kind | Copies | Disposition |
+| --- | --- | ---: | --- |
+| <digest row, set member or left-open group id> | <kind> | <n> | <phase number or left open> |
 
 ## Revisions
 
-| Time | Changed | Reason and evidence |
+| Date | Change | Reason |
 | --- | --- | --- |
+| <date> | <change> | <reason> |

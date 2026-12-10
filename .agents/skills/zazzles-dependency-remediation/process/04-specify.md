@@ -1,28 +1,36 @@
-# Specify the work item
+# Specify a refactor
 
-After C2, start the baseline item `W00` with `playbooks/regression-baseline.md` and read its
-record before greenlighting any other item. Then select the next item with satisfied
-prerequisites. The Lead may write and review later specifications while an item is implemented. Read its playbook for entry criteria,
-specification sections and exit conditions. Use the `zazzles-spec-builder` skill's `SKILL.md` to
-write a specification per item from its plan row. Follow the target's declared location and
-template, or use `.zazzles/specs/<run-id>-<item-id>-<slug>.md`. Set the plan state to `specifying`
-and record the path. Name the exact playbook, ecosystem file, allowed changes, commands, evidence
-and halt conditions. Keep deferred work and gaps visible.
+Use this file only for a phase whose refactor a person sized large, or that the plan marks under
+`## Depends on` as needing a specification. Every other phase document is its own work order; write
+no specification for it.
+
+Write one specification with the `zazzles-spec-builder` skill's `SKILL.md` from the phase document and
+the person's sizing answer. Name the exact playbook, ecosystem file, allowed changes, commands and
+halt conditions, and keep deferred work visible. Follow the target's declared location and template,
+or use `.zazzles/specs/<run-id>-<nn>-<slug>.md`. Keep the draft in
+`.zazzles/runs/<run-id>/specs-draft/` until it is greenlit, so the working tree stays clean for the
+baseline and the other phases; the executor copies the greenlit specification to its tracked path as
+the first commit of that phase. A `replacement` design uses `playbooks/no-upgrade-replacement.md` and
+ends at implementation approval. Behavior proof that a refactor needs comes first
+(`playbooks/test-work-item.md`).
+
+When a phase combines several commands, run the exact sequence once in a disposable copy outside the
+target with lockfile-only resolution and install scripts disabled, and write the lockfile change
+the preview shows into the specification.
 
 ## Review and greenlight
 
-Set the plan state to `spec-review`. Select the review mode from the playbook and recorded
-committer preferences. In a separate review, use `guides/roles.md` and `templates/handoff-prompt.md`
-to start a spec reviewer. Use the `zazzles-spec-builder` skill's `review-checklist.md` in either
-mode. The Lead resolves or answers each finding. Run a second round if a blocking finding remained
-from the first review. Ask the committer how to proceed if a blocker remains after two rounds.
+Use a separate spec reviewer (`guides/roles.md`, `templates/handoff-prompt.md`) and the
+`zazzles-spec-builder` skill's `review-checklist.md`. The Lead resolves or answers each finding and
+runs a second round if a blocker remained; ask the committer how to proceed when one survives two
+rounds. Present the specification, the reviewed findings and any choice the playbook leaves, then
+record a greenlight, revision or deferral per `guides/checkpoints.md`. By default
+(`guides/run-authority.md`) the Lead records the greenlight after resolving findings and checking the
+contract stays in scope.
 
-A parent-led or migration item always gets a separate spec reviewer.
+## Plan changes
 
-At C3, show the specification, review report and answers, and any playbook-specific choice. Ask for
-an explicit greenlight, changes or deferral, with the recommendation and its effect. Group C3
-only when the playbook allows it and the committer selected grouping. Show every specification
-in the group and record which items the one explicit yes covers. A request for changes goes back
-through review as applicable. Record the decision in the plan and specification and mark approved
-items `greenlit`. Wait on unanswered decisions. Consult the playbook for an item whose approved
-output is the specification itself.
+When the executor returns a question, show the evidence, what changed, the affected scope, options and
+a recommendation (`guides/checkpoints.md`). Update the phase document and the specification in
+place, add a row under `## Revisions` in `plan.md`, and give the executor the updated documents.
+Keep the phase blocked while a required decision is pending.

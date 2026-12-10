@@ -6,22 +6,28 @@ closeout report. Write `.zazzles/runs/<run-id>/closeout.md` from `templates/clos
 
 ## Capture the final evidence
 
-Ask a fresh implementer, or use the last item's verified evidence when it is for the same head,
-to produce on the final head and lockfile:
+Verify the integration branch head, the combined candidate described by the last
+phase document under `.zazzles/runs/<run-id>/plan/phases/`, and complete the full gates, including the
+browser or integration suite. Ask a fresh implementer to produce evidence on the final head
+and lockfile. For native audit and functional checks, the last item's verified evidence may
+serve when it is for the same head and meets the applicable gates. Collect:
 
 - The native audit in both scopes, all dependencies and production only, with raw output saved.
-- The enriched audit with the starting audit's scope, project selection and options.
+- The enriched audit with the starting audit's scope, project selection and options. Apply
+  Candidate re-audit in `guides/gate-evidence.md` if the plan allows exact-match reuse.
 - The functional checks from `playbooks/regression-baseline.md` on the frozen harness.
 
-Record tool versions, commands, exit results and the lockfile SHA-256 for the starting and final
+Use Gate evidence identity in `guides/gate-evidence.md` for final receipts. Record tool
+versions, commands, exit results and the lockfile SHA-256 for the starting and final
 trees. A native audit that exits non-zero with a valid report is a report with findings. A failed
 or partial audit leaves the run not verified.
 
 ## Reconcile every record
 
-Start from the first input, not from the work items. Every original record and workspace member,
-in production and development scope, gets exactly one final disposition. So does every finding
-present now and absent at the start.
+Start from the first input, not from the work items. Every original record and workspace member
+of an audited npm or pnpm project, in production and development scope, gets exactly one final
+disposition. So does every finding present now and absent at the start. List projects of other
+ecosystems as outside the planner's scope, as the plan records them.
 
 | Disposition | Use when |
 | --- | --- |
@@ -42,17 +48,33 @@ original records plus new ones.
 For each advisory family with a residual, record the versions still installed, their paths and
 the controlling parent of each.
 
+## Report held items and carry-forward
+
+Held items are their own category in the report, with their prerequisites. Superseded items name
+what superseded them. Write `.zazzles/runs/<run-id>/carry-forward.md` from
+the items' **Incidental security effects** and the code-level exploit-positive tests left as
+`keep (code phase)` (file and scenario), so the code-scan phase verifies and skips what the
+dependency routes already fixed. List every container, network and volume the run created and
+confirm each was removed.
+
+Every decision row that starts `Later line not taken:` is listed in the report with its measured size, so
+the person can ask for that line in a later run.
+
 ## Give three separate results
 
 Put these on the first page of the report, in this order, and never merge them:
 
 1. **Objective.** Compare the final evidence with the objective and success condition recorded at
-   C1. The verdict is `met`, `partial` or `unmet`. Any in-scope finding the objective required to
+   scope. The verdict is `met`, `partial` or `unmet`. Any in-scope finding the objective required to
    clear and that remains makes it `unmet` or `partial`, however many approved items passed.
+   If the objective includes draft PRs, reconcile each planned PR item with its approved draft,
+   local package or pending decision. A local package counts as delivery only when the committer
+   approved local delivery for that item.
 2. **Inventory coverage.** Whether every original record has a disposition, and how many are
    `open`.
 3. **Verified items.** Which work items met their own acceptance criteria.
 
+List unverifiable bundled coverage as a residual coverage statement the committer acknowledges.
 Report application dependencies, runtime lifecycle, service lifecycle and image or operating
 system findings as separate lines. A surface the audit did not cover is `coverage unknown`, with
 what would be needed to cover it. It is never reported as clean.
@@ -75,4 +97,4 @@ current plan, the closeout report, the final audit evidence and the objective. I
 Correct the report for each finding and record the disposition. A disagreement about the verdict
 goes to the committer with both positions. Show the committer the final report and review. The
 run is complete when the committer has seen them. Publication of any remaining branch still
-follows C5 and C6.
+follows draft publication and review follow-up.

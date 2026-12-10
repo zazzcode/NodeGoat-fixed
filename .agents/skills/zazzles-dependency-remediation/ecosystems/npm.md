@@ -1,4 +1,4 @@
-# npm
+# Npm
 
 ## Detect
 
@@ -40,21 +40,27 @@ Record the versions, source, and any unresolved compatibility question.
 
 ## Change
 
-These commands were checked with npm 12.2.0. Use the project's pinned version. Run from the lockfile
-root and select the intended member with `--workspace <member>` for a workspace-scoped change.
-Confirm the command keeps the existing dependency class. When replacing a declared pin, use
-`--save-prod`, `--save-dev`, `--save-optional` or `--save-peer` as appropriate.
+A digest row's command is copied exactly when present. This table serves a row with no command
+(`template_unverified`) and a step the planner derives, in the same forms the digest emits, so one
+plan does not mix styles. They were checked with npm 12.2.0; use the project's pinned version. Run
+from the lockfile root and select a workspace member with `--workspace <member>`. Keep the
+dependency class with `--save-dev`, `--save-optional` or `--save-peer` as the declaration has it.
 
-| Change kind | Command |
+| Change kind | Command and what it does to the manifest range |
 | --- | --- |
-| Direct dependency, target within its range | `npm update <package> --package-lock-only --no-save` |
-| Direct dependency, target outside its range | `npm install <package>@<target> --save-exact --package-lock-only` |
-| Transitive refresh within its parents' ranges | `npm update <package> --package-lock-only --no-save` |
-| Parent bump | `npm install <parent>@<target> --save-exact --package-lock-only` |
+| Direct dependency, target within its range | `npm update <package>`: the declared range stays, the lockfile moves |
+| Direct dependency, target outside its range | `npm install <package>@<target>`: the declared range becomes `^<target>`; add `--save-exact` only when the declaration is an exact pin, which then stays exact |
+| Transitive refresh within its parents' ranges | `npm update <package> [<package> ...]`: manifest unchanged |
+| Parent bump | `npm install <parent>@<target>`, as a direct dependency |
+| Override past parent selectors | `npm pkg set 'overrides[<name>@<from>]=<to>'` for each installed version, then `npm install --package-lock-only` |
+| Removal of an override entry | `npm pkg delete 'overrides[<name>@<from>]'` (the dry run proves the key form), then `npm install --package-lock-only` |
+| Removal of an unused dependency | `npm uninstall <package>` (`--workspace <member>` for a member), then the project's locked install |
 
 Preview every parent-led change, and any refresh that earlier moved unrelated packages, on a copy
-of the manifest and lockfile in the run directory with `--package-lock-only --ignore-scripts`.
-Diff the whole lockfile before running the command in the target.
+of the manifest and lockfile in the run directory, adding `--package-lock-only --ignore-scripts` to the
+command.
+Apply the effective release-age policy from Exact preview evidence in `guides/gate-evidence.md`
+to the preview and the lockfile write. Diff the whole lockfile before running the command in the target.
 
 When a plain update moves or removes unrelated paths, restore and try narrower strategies in a
 fresh preview, one at a time. `--install-strategy=nested` on the single command can keep other
@@ -64,24 +70,34 @@ and neither is written to project configuration. Record the command exactly as r
 
 An update selects a compatible version and provides no exact-version selector. Inspect each target
 path and require the approved version and unchanged manifest for both refresh commands. Return a
-C4 question when the solver keeps a vulnerable version, resolves above the approved target or
+plan change question when the solver keeps a vulnerable version, resolves above the approved target or
 changes unrelated packages. Keep written changes local and restore only the attempted unit's
 files when the playbook directs. Use the repository's existing locked install command, typically
 `npm ci`, before running verification. Keep install-script and release-age settings as configured.
+
+Release age. npm reads `min-release-age` (days) from the project's `.npmrc`; the dry-run clone
+carries that file, so the install passes nothing. A project that declares none runs under the audit's
+floor, which the planner checks as a publish-time comparison, with no flag added.
+
+npm's manifest-writing commands (`npm pkg set`, `npm pkg delete`, `npm install <package>@<target>`) may add a final newline: prefer a patch file for a hand edit, and let the package manager write only the lockfile.
+
+An audit of a copy that has only the manifest and lockfile (no source) turns direct dependencies into
+removal rows, so a preview audit on such a copy is read for affected copies only, or is run on a full
+copy.
 
 ## Test and build
 
 Record configuration or target-rule commands first. Otherwise use the declared scripts. Typical
 root commands are `npm test` and `npm run build`. If the project defines the corresponding scripts
 for a workspace, record `npm test --workspace <member>` and `npm run build --workspace <member>`
-with their working directories. Ask at C2 if a command is unclear. Planning records the commands.
+with their working directories. Ask at plan approval if a command is unclear. Planning records the commands.
 
 ## Re-audit
 
-For the same project selection and dependency scope, prefer
-`audit run --target . --scope <scope> --no-input --out .zazzles/runs/<run-id>/items/<item-id>/audit-after`
-when available. To refresh stale input after C1 authorization, choose a fresh directory under
-`.zazzles/runs/<run-id>/` and use the original audit's selection and scope. Also save the native reports
+Rerun the starting audit's recorded command, written in the phase exactly as it is to be typed
+(`process/03-plan.md`), as `process/01-intake.md` and `process/06-verify.md` describe, with `--out .zazzles/ephemeral/<run-id>/<item-id>/audit-after`. To refresh stale input
+after scope authorization, choose a fresh directory under `.zazzles/ephemeral/` and use the original
+audit's selection and scope, as `playbooks/audit-evidence.md` describes. Also save the native reports
 for both scopes: `npm audit --package-lock-only --include=dev --json` and
 `npm audit --package-lock-only --omit=dev --json`. A non-zero exit with a valid report means
 findings were reported. The native report counts vulnerable package names and includes packages
@@ -96,8 +112,13 @@ Check all workspace and nested paths for the exact resolution. A successful pack
 is insufficient when a vulnerable duplicate remains or advisory coverage is incomplete.
 
 - A refresh can report success while a nested or bundled copy keeps the old version.
-- An update of one package can remove or re-nest dozens of unrelated entries. Compare the entry
-  count and the list of changed keys, not only the target.
+- An update of one package can remove or re-nest dozens of unrelated entries, often by merging
+  duplicate copies. Compare the entry count and the list of changed keys, not only the target.
+  For each removed key, list the packages that depended on it and the version each resolves to
+  before and after. Removals that leave every consumer on the same version are a pure merge and
+  can be predicted in the specification. Anything else is a halt.
+- With no package-manager pin, a newer npm than the project's CI uses may change
+  `lockfileVersion` or drop the older nested tree. Report it in every preview.
 - A refresh can rewrite integrity or license fields on an untouched version. Verify the same
   artifact against both digests before accepting a metadata-only change.
 - The package manager's suggested fix is a time-stamped recommendation. Record it with its date

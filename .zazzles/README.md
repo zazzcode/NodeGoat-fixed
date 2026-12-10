@@ -2,10 +2,9 @@ New to Zazzles? Read [SETUP.md](SETUP.md).
 
 # Zazzles Remediation Skills
 
-- Installer version `0.1.0-dev`, source commit `unknown`
+- Installer version `0.1.0-dev`, source commit `7be5468696454ddc22ac6daeeb932bb90f2bd78e`
 - Full skills in `.agents/skills`
 - Pointer folders: .claude/skills
-- Linked folders:
 
 [agent-rules.md](agent-rules.md) describes the additions to make to your repository's
 agent rules. [config.json](config.json) holds team settings. [manifest.json](manifest.json)
