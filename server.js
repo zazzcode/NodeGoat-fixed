@@ -5,8 +5,7 @@ const favicon = require("serve-favicon");
 const bodyParser = require("body-parser");
 const session = require("express-session");
 // const csrf = require('csurf');
-const consolidate = require("consolidate"); // Templating library adapter for Express
-const swig = require("swig");
+const nunjucks = require("nunjucks"); // Templating library
 // const helmet = require("helmet");
 const MongoClient = require("mongodb").MongoClient; // Driver for connecting to MongoDB
 const http = require("http");
@@ -109,7 +108,15 @@ MongoClient.connect(db).then(client => {
     */
 
     // Register templating engine
-    app.engine(".html", consolidate.swig);
+    nunjucks.configure(`${__dirname}/app/views`, {
+        // Autoescape disabled
+        autoescape: false,
+        /*
+        // Fix for A3 - XSS, enable auto escaping
+        autoescape: true, // default value
+        */
+        express: app
+    });
     app.set("view engine", "html");
     app.set("views", `${__dirname}/app/views`);
     // Fix for A5 - Security MisConfig
@@ -126,16 +133,6 @@ MongoClient.connect(db).then(client => {
 
     // Application routes
     routes(app, db);
-
-    // Template system setup
-    swig.setDefaults({
-        // Autoescape disabled
-        autoescape: false
-        /*
-        // Fix for A3 - XSS, enable auto escaping
-        autoescape: true // default value
-        */
-    });
 
     // Insecure HTTP connection
     http.createServer(app).listen(port, () => {
