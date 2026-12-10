@@ -5,9 +5,7 @@ services:
   - docker
   - xvfb
 node_js:
-  - v8
-  - v10
-  - v12
+  - v24
 
 ## Missing dependency for Cypress https://github.com/cypress-io/cypress/issues/4069
 addons:
