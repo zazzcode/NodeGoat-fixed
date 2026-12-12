@@ -3,7 +3,7 @@
 var exec = require("child_process").exec;
 
 var APP_JS_FILES = ["app/assets/js/**/*.js", "config/**/*.js", "app/data/**/*.js",
-    "app/routes/**/*.js", "server.js"
+    "app/routes/**/*.js", "app/lib/**/*.js", "server.js"
 ];
 
 var SUPPORT_JS_FILES = ["Gruntfile.js", "artifacts/**/*.js", "test/**/*.js"];
