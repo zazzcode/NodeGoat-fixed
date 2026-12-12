@@ -31,3 +31,6 @@ jobs:
 
       - name: Run linter
         run: node node_modules/jshint/bin/jshint .
+
+      - name: Run unit tests
+        run: npm test
