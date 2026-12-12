@@ -131,15 +131,10 @@
                         </p>
 
                         <p>
-                            <strong>Scenario: </strong> A form on a page allows free text user input which is later parsed using the Marked library to markdown format and compiled in a dedicated view to show the rich text version. An attacker can exploit this form to insert malicious XSS strings which the Markdown library isn't filtering very well, resulting in an XSS attack.
-
+                            <strong>Historical exercise</strong> Earlier versions rendered unfiltered memo content.
+                            In this version, formatting is preserved while markup outside the allowlist is removed.
+                            The following examples document the earlier behavior.
                         </p>
-
-                        <p>
-                            Try sending one of the following markdown syntax strings in the Memos section to exploit it and see which one succeeds:
-
-
-
 
                             <ol>
 

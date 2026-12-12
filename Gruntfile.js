@@ -152,8 +152,6 @@ module.exports = function(grunt) {
     grunt.loadNpmTasks("grunt-if");
     grunt.loadNpmTasks("grunt-npm-install");
 
-    // Making grunt default to force in order not to break the project.
-    grunt.option("force", true);
 
     grunt.registerTask("db-reset", "(Re)init the database.", function(arg) {
         var finalEnv = process.env.NODE_ENV || arg || "development";

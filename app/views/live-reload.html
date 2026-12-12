@@ -1,0 +1,7 @@
+{% if "livereload" in environmentalScripts %}
+<script>
+    const reloadClient = document.createElement("script");
+    reloadClient.src = "http://" + location.hostname + ":35729/livereload.js";
+    document.head.appendChild(reloadClient);
+</script>
+{% endif %}
