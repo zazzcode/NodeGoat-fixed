@@ -117,6 +117,10 @@ The repo includes the Dockerfile and docker-compose.yml necessary to set up the 
 
 ### OPTION 3 - Deploy to Heroku
 
+The Procfile starts Node directly. Configure the hosting platform to restart
+the web process on exit. The disabled Helmet and csurf examples in the
+tutorial are historical and those packages are no longer installed.
+
 This option uses a free ($0/month) Heroku node server.
 
 Though not essential, it is recommended that you fork this repository and deploy the forked repo.

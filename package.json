@@ -7,12 +7,9 @@
   "dependencies": {
     "bcrypt-nodejs": "0.0.3",
     "body-parser": "^1.15.1",
-    "csurf": "^1.8.3",
     "dont-sniff-mimetype": "^1.0.0",
     "express": "^4.13.4",
     "express-session": "^1.13.0",
-    "forever": "^2.0.0",
-    "helmet": "^2.0.0",
     "marked": "18.4.1",
     "mongodb": "^7.10.0",
     "needle": "2.2.4",
