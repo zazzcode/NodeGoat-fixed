@@ -126,16 +126,6 @@ module.exports = function(grunt) {
             test: {
                 NODE_ENV: "test"
             }
-        },
-        retire: {
-            js: [],
-            node: ["./"],
-            options: {
-                verbose: true,
-                packageOnly: true,
-                jsRepository: "https://raw.github.com/bekk/retire.js/master/repository/jsrepository.json",
-                nodeRepository: "https://raw.github.com/bekk/retire.js/master/repository/npmrepository.json",
-            }
         }
 
     });
@@ -148,7 +138,6 @@ module.exports = function(grunt) {
     grunt.loadNpmTasks("grunt-concurrent");
     grunt.loadNpmTasks("grunt-env");
     grunt.loadNpmTasks("grunt-jsbeautifier");
-    grunt.loadNpmTasks("grunt-retire"); // run as: grunt retire
     grunt.loadNpmTasks("grunt-if");
     grunt.loadNpmTasks("grunt-npm-install");
 
@@ -182,6 +171,19 @@ module.exports = function(grunt) {
 
     // Test task.
     grunt.registerTask("test", ["env:test", "mochaTest:unit"]);
+
+    grunt.registerTask("retire", "Audit production npm dependencies.", function() {
+        var done = this.async();
+        exec("npm audit --production", function(err, stdout, stderr) {
+            if (stdout) {
+                grunt.log.writeln(stdout);
+            }
+            if (stderr) {
+                grunt.log.error(stderr);
+            }
+            done(!err);
+        });
+    });
 
     // Security test task.
     grunt.registerTask("testsecurity", ["env:test", "if:testSecurityDependenciesInstalled"]);
