@@ -34,25 +34,26 @@
     "start-infra": "docker-compose up",
     "stop-infra": "docker-compose down",
     "cy:verify": "cypress verify",
-    "test:db": "node --test test/integration/mongo-dao-test.cjs"
+    "test:db": "node --test test/integration/mongo-dao-test.cjs",
+    "lint": "jshint .",
+    "test:tools": "node --test test/integration/developer-tools-test.cjs"
   },
   "devDependencies": {
     "async": "^2.6.4",
-    "cross-env": "^7.0.2",
+    "chokidar": "3.6.0",
+    "cross-env": "^10.1.0",
     "cypress": "^16.5.1",
     "grunt": "^1.6.3",
     "grunt-cli": "^1.2.0",
     "grunt-concurrent": "^3.0.0",
-    "grunt-contrib-jshint": "^3.0.0",
-    "grunt-contrib-watch": "^1.0.0",
-    "grunt-env": "latest",
-    "grunt-jsbeautifier": "^0.2.12",
     "grunt-mocha-test": "^0.13.3",
-    "jshint": "2.12.0",
+    "js-beautify": "2.0.3",
+    "jshint": "2.13.6",
     "mocha": "^12.0.3",
     "nodemon": "3.1.11",
     "selenium-webdriver": "^2.53.2",
     "should": "^8.3.1",
+    "tiny-lr": "2.0.0",
     "zaproxy": "^0.2.0"
   },
   "repository": "https://github.com/OWASP/NodejsGoat",
@@ -67,6 +68,16 @@
     "mocha": {
       "glob": "15.0.3",
       "minimatch": "11.0.12"
+    },
+    "js-beautify": {
+      "glob": "15.0.3"
+    },
+    "jshint": {
+      "cli": {
+        "glob": "15.0.3"
+      },
+      "lodash": "4.18.1",
+      "minimatch@3": "3.1.5"
     }
   }
 }
