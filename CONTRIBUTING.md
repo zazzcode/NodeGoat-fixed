@@ -10,7 +10,13 @@ If sending PR, once code is ready to commit, run:
 ```
 npm run precommit
 ```
-This command uses `js-beautifier` to indent the code and verifies these [coding standards](https://github.com/OWASP/NodeGoat/blob/master/.jshintrc) using `jsHint`. Please resolve all `jsHint` errors before committing the code.
+This command uses `js-beautify` to format the selected JavaScript, HTML and CSS files, then checks the
+project's JSHint rules in `.jshintrc`. Run `npm run lint` for the full repository lint check.
+
+Use `grunt watch` to lint source and support JavaScript when it changes and reload the browser after
+changes to application JavaScript, templates or CSS. LiveReload listens at `127.0.0.1:35729`.
+`grunt run` starts the watcher alongside Nodemon. Run `npm run test:tools` to check these workflows
+using temporary files.
 
 The `grunt retire` check uses npm audit against the checked-in lockfile and fails
 when the report contains a finding. The existing security suite expects its
