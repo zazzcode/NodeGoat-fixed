@@ -150,3 +150,20 @@ test("Grunt Nodemon starts the application and restarts after a JavaScript edit"
     write(root, "server.js", '"use strict";\nconsole.log("second start");\n');
     await until(() => output().includes("second start"), "Nodemon did not restart after a JavaScript edit");
 });
+
+test("the formatter honors EditorConfig brace and nested directory patterns", t => {
+    const root = fixture(t);
+    const manifest = require.resolve("js-beautify/package.json");
+    const formatter = path.join(path.dirname(manifest), "js/bin/js-beautify.js");
+    const source = "if(true){work();}";
+    write(root, ".editorconfig", "root = true\n[*.js]\nindent_size = 2\n[{app,test}/**.js]\nindent_size = 6\n");
+    write(root, "app/routes/ordinary.js", source);
+    const format = (...args) => spawnSync(process.execPath, [formatter, ...args], { cwd: root, encoding: "utf8" });
+    const selected = format("--editorconfig", "app/routes/ordinary.js");
+    assert.equal(selected.status, 0, selected.stderr);
+    assert.equal(selected.stdout.trimEnd(), "if (true) {\n      work();\n}");
+    const defaults = format("app/routes/ordinary.js");
+    assert.equal(defaults.status, 0, defaults.stderr);
+    assert.equal(defaults.stdout.trimEnd(), "if (true) {\n    work();\n}");
+    assert.notEqual(format("--editorconfig", "missing.js").status, 0);
+});

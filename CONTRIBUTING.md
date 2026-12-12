@@ -21,3 +21,8 @@ using temporary files.
 The `grunt retire` check uses npm audit against the checked-in lockfile and fails
 when the report contains a finding. The existing security suite expects its
 browser prerequisite to be available in the test environment.
+
+EditorConfig 3.0.2 requests Minimatch 10. The scoped override uses 11.0.12
+outside that range. Run `npm run test:tools` to verify the formatter's glob
+matching. Recheck the override and remove it when the parent accepts a
+patched release directly.
