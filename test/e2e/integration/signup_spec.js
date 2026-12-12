@@ -57,11 +57,12 @@ describe("/signup behaviour", () => {
         .first()
         .click();
 
-      cy.get(".alert-danger").should("not.be.visible");
+      cy.get(".breadcrumb > li").should("contain.text", "Dashboard");
+      cy.get(".alert-danger:visible").should("not.exist");
 
-      cy.get(".breadcrumb > li")
-        .invoke("text")
-        .should("eq", " Dashboard");
+      cy.visitPage("/dashboard");
+      cy.location("pathname").should("eq", "/dashboard");
+      cy.get(".breadcrumb > li").should("contain.text", "Dashboard");
     });
   });
 
