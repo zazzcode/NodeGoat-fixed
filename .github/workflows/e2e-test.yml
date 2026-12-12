@@ -7,12 +7,12 @@ permissions:
 jobs:
   e2e-test:
     name: Node.js
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        node-version: ["10.x", "12.x", "14.x"]
+        node-version: ["24.x"]
 
     steps:
       - name: Checkout https://github.com/${{ github.repository }}@${{ github.ref }}
@@ -36,30 +36,34 @@ jobs:
 
       - name: Install dependencies
         run: |
-          npm ci
+          npm ci --ignore-scripts --allow-remote=root
+          node node_modules/cypress/bin/cypress install
           npm run cy:verify
 
       - name: Start MongoDB
         run: |
-          docker run -d -p 27017:27017 mongo:4.0
+          docker run --rm -d -p 127.0.0.1:27017:27017 mongo:7
           timeout 60s bash -c 'until nc -z -w 2 localhost 27017 && echo MongoDB ready; do sleep 2; done'
+
+      - name: Run MongoDB integration tests
+        run: npm run test:db
+        env:
+          NODEGOAT_TEST_MONGODB: mongodb://127.0.0.1:27017
 
       - name: Run E2E test suite
         id: test-suite
         run: |
-          NODE_ENV=test npm start -- --silent &
+          NODE_ENV=test node server.js &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          timeout 60s bash -c 'until curl -fsS -o /dev/null http://127.0.0.1:4000/login; do sleep 1; done'
           npm run test:ci -- --config video=true
-
-      - name: Prepare cypress artifacts
-        if: failure() && (steps.test-suite.outcome == 'failure')
-        working-directory: ./test/e2e
-        run: >
-          mkdir -p "screenshots" && find "screenshots" -mindepth 1 -maxdepth 1 -type d
-          -exec sh -c 'mv -- "videos/$(basename "$1").mp4" "$1"' _ {} \;
 
       - name: Upload cypress artifacts
         if: failure() && (steps.test-suite.outcome == 'failure')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cypress-artifacts-node${{ matrix.node-version }}
-          path: test/e2e/screenshots
+          path: |
+            test/e2e/screenshots
+            test/e2e/videos

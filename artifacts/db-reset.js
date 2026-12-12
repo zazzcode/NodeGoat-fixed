@@ -36,100 +36,36 @@ const USERS_TO_INSERT = [
         //"password" : "$2a$10$Tlx2cNv15M0Aia7wyItjsepeA8Y6PyBYaNdQqvpxkIUlcONf1ZHyq", // User2_123
     }];
 
-const tryDropCollection = (db, name) => {
-    return new Promise((resolve, reject) => {
-        db.dropCollection(name, (err, data) => {
-            if (!err) {
-                console.log(`Dropped collection: ${name}`);
+async function resetDatabase() {
+    const client = new MongoClient(db);
+    try {
+        await client.connect();
+        const database = client.db();
+        const collections = ["users", "allocations", "contributions", "memos", "counters"];
+        await Promise.all(collections.map(async name => {
+            try {
+                await database.dropCollection(name);
+            } catch (err) {
+                // MongoDB reports NamespaceNotFound when a collection has never been created.
+                if (err.code !== 26) throw err;
             }
-            resolve(undefined);
-        });
-    });
-};
+        }));
 
-const parseResponse = (err, res, comm) => {
-    if (err) {
-        console.log("ERROR:");
-        console.log(comm);
-        console.log(JSON.stringify(err));
-        process.exit(1);
+        await database.collection("counters").insertOne({ _id: "userId", seq: 3 });
+        await database.collection("users").insertMany(USERS_TO_INSERT);
+        const allocations = USERS_TO_INSERT.map(user => {
+            const stocks = Math.floor((Math.random() * 40) + 1);
+            const funds = Math.floor((Math.random() * 40) + 1);
+            return { userId: user._id, stocks, funds, bonds: 100 - stocks - funds };
+        });
+        await database.collection("allocations").insertMany(allocations);
+        console.log("Database reset performed successfully");
+    } finally {
+        await client.close();
     }
-    console.log(comm);
-    console.log(JSON.stringify(res));
-};
+}
 
-
-// Starting here
-MongoClient.connect(db, (err, db) =>  {
-    if (err) {
-        console.log("ERROR: connect");
-        console.log(JSON.stringify(err));
-        process.exit(1);
-    }
-    console.log("Connected to the database");
-
-    const collectionNames = [
-        "users",
-        "allocations",
-        "contributions",
-        "memos",
-        "counters"
-    ];
-
-    // remove existing data (if any), we don't want to look for errors here
-    console.log("Dropping existing collections");
-    const dropPromises = collectionNames.map((name) => tryDropCollection(db, name));
-
-    // Wait for all drops to finish (or fail) before continuing
-    Promise.all(dropPromises).then(() => {
-        const usersCol = db.collection("users");
-        const allocationsCol = db.collection("allocations");
-        const countersCol = db.collection("counters");
-
-        // reset unique id counter
-        countersCol.insert({
-            _id: "userId",
-            seq: 3
-        }, (err, data) => {
-            parseResponse(err, data, "countersCol.insert");
-        });
-
-        // insert admin and test users
-        console.log("Users to insert:");
-        USERS_TO_INSERT.forEach((user) => console.log(JSON.stringify(user)));
-
-        usersCol.insertMany(USERS_TO_INSERT, (err, data) => {
-            const finalAllocations = [];
-
-            // We can't continue if error here
-            if (err) {
-                console.log("ERROR: insertMany");
-                console.log(JSON.stringify(err));
-                process.exit(1);
-            }
-            parseResponse(err, data, "users.insertMany");
-
-            data.ops.forEach((user) => {
-                const stocks = Math.floor((Math.random() * 40) + 1);
-                const funds = Math.floor((Math.random() * 40) + 1);
-
-                finalAllocations.push({
-                    userId: user._id,
-                    stocks: stocks,
-                    funds: funds,
-                    bonds: 100 - (stocks + funds)
-                });
-            });
-
-            console.log("Allocations to insert:");
-            finalAllocations.forEach(allocation => console.log(JSON.stringify(allocation)));
-
-            allocationsCol.insertMany(finalAllocations, (err, data) => {
-                parseResponse(err, data, "allocations.insertMany");
-                console.log("Database reset performed successfully");
-                process.exit(0);
-            });
-
-        });
-    });
+resetDatabase().catch(err => {
+    console.error("Database reset failed", err.message);
+    process.exitCode = 1;
 });

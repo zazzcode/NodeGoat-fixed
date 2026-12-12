@@ -15,7 +15,7 @@
     "forever": "^2.0.0",
     "helmet": "^2.0.0",
     "marked": "0.3.5",
-    "mongodb": "^2.1.18",
+    "mongodb": "^7.10.0",
     "needle": "2.2.4",
     "node-esapi": "0.0.1",
     "serve-favicon": "^2.3.0",
@@ -36,15 +36,16 @@
     "docker-mongo": "docker run -p 27017:27017 --name mongo  mongo:latest",
     "start-infra": "docker-compose up",
     "stop-infra": "docker-compose down",
-    "cy:verify": "cypress verify"
+    "cy:verify": "cypress verify",
+    "test:db": "node --test test/integration/mongo-dao-test.cjs"
   },
   "devDependencies": {
     "async": "^2.0.0-rc.4",
     "cross-env": "^7.0.2",
-    "cypress": "^3.3.1",
-    "grunt": "^1.0.3",
+    "cypress": "^16.5.1",
+    "grunt": "^1.6.3",
     "grunt-cli": "^1.2.0",
-    "grunt-concurrent": "^2.3.0",
+    "grunt-concurrent": "^3.0.0",
     "grunt-contrib-jshint": "^3.0.0",
     "grunt-contrib-watch": "^1.0.0",
     "grunt-env": "latest",
@@ -55,11 +56,14 @@
     "grunt-retire": "^0.3.12",
     "jshint": "2.12.0",
     "mocha": "^2.4.5",
-    "nodemon": "^1.19.1",
+    "nodemon": "3.1.11",
     "selenium-webdriver": "^2.53.2",
     "should": "^8.3.1",
     "zaproxy": "^0.2.0"
   },
   "repository": "https://github.com/OWASP/NodejsGoat",
-  "license": "Apache 2.0"
+  "license": "Apache 2.0",
+  "engines": {
+    "node": "24.x"
+  }
 }
