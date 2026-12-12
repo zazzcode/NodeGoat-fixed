@@ -1,6 +1,7 @@
 "use strict";
 
 var exec = require("child_process").exec;
+var spawn = require("child_process").spawn;
 
 var APP_JS_FILES = ["app/assets/js/**/*.js", "config/**/*.js", "app/data/**/*.js",
     "app/routes/**/*.js", "app/lib/**/*.js", "server.js"
@@ -90,27 +91,6 @@ module.exports = function(grunt) {
                 logConcurrentOutput: true
             }
         },
-        if: {
-            testSecurityDependenciesInstalled: {
-                options: {
-                    test: function() {
-                        console.log("Checking to see if chromedriver is installed.");
-                        try {
-                            return require.resolve("chromedriver");
-                        } catch (e) {
-                            console.log(e);
-                            console.log("We will now try to install it.");
-                            console.log("If this fails, please try installing manually,");
-                            console.log("there may be some help here:");
-                            console.log("https://github.com/vuejs/vue-router/issues/261#issuecomment-218618180");
-                            throw e;
-                        }
-                    }
-                },
-                ifTrue: ["mochaTest:security"],
-                ifFalse: ["npm-install:chromedriver@^2.21.2", "mochaTest:security"]
-            }
-        },
         mochaTest: {
             options: {
                 reporter: "spec"
@@ -127,17 +107,6 @@ module.exports = function(grunt) {
                 NODE_ENV: "test"
             }
         },
-        retire: {
-            js: [],
-            node: ["./"],
-            options: {
-                verbose: true,
-                packageOnly: true,
-                jsRepository: "https://raw.github.com/bekk/retire.js/master/repository/jsrepository.json",
-                nodeRepository: "https://raw.github.com/bekk/retire.js/master/repository/npmrepository.json",
-            }
-        }
-
     });
 
     // Load NPM tasks
@@ -148,9 +117,6 @@ module.exports = function(grunt) {
     grunt.loadNpmTasks("grunt-concurrent");
     grunt.loadNpmTasks("grunt-env");
     grunt.loadNpmTasks("grunt-jsbeautifier");
-    grunt.loadNpmTasks("grunt-retire"); // run as: grunt retire
-    grunt.loadNpmTasks("grunt-if");
-    grunt.loadNpmTasks("grunt-npm-install");
 
 
     grunt.registerTask("db-reset", "(Re)init the database.", function(arg) {
@@ -181,8 +147,27 @@ module.exports = function(grunt) {
     // Test task.
     grunt.registerTask("test", ["env:test", "mochaTest:unit"]);
 
-    // Security test task.
-    grunt.registerTask("testsecurity", ["env:test", "if:testSecurityDependenciesInstalled"]);
+    grunt.registerTask("retire", "Audit locked npm dependencies.", function() {
+        var done = this.async();
+        var windows = process.platform === "win32";
+        var child;
+        child = spawn(windows ? "npm.cmd" : "npm", ["audit", "--audit-level=low"], {
+            shell: windows,
+            stdio: "inherit"
+        });
+        child.once("error", err => grunt.log.error(err.message));
+        child.once("close", status => done(status === 0));
+    });
+
+    grunt.registerTask("check-security-browser", "Check the browser prerequisite.", function() {
+        try {
+            require.resolve("chromedriver");
+        } catch (err) {
+            grunt.fail.fatal("The security suite requires chromedriver in the test environment.");
+        }
+    });
+
+    grunt.registerTask("testsecurity", ["env:test", "check-security-browser", "mochaTest:security"]);
 
     // start server.
     grunt.registerTask("run", ["precommit", "concurrent"]);

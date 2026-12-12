@@ -11,3 +11,7 @@ If sending PR, once code is ready to commit, run:
 npm run precommit
 ```
 This command uses `js-beautifier` to indent the code and verifies these [coding standards](https://github.com/OWASP/NodeGoat/blob/master/.jshintrc) using `jsHint`. Please resolve all `jsHint` errors before committing the code.
+
+The `grunt retire` check uses npm audit against the checked-in lockfile and fails
+when the report contains a finding. The existing security suite expects its
+browser prerequisite to be available in the test environment.
